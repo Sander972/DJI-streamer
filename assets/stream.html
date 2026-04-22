@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DJI Live Stream</title>
+    <link rel="icon" type="image/png" href="../drone-streamer-icon.png">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            width: 95%;
+            max-width: 1200px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        video {
+            width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        .status {
+            color: white;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1em;
+        }
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2em;
+            margin-top: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            color: white;
+        }
+        .play-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 20px 40px;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            display: none;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <img src="../drone-streamer-icon.png" alt="DJI Streamer Icon" style="width: 80px; height: 80px; margin: 0 auto 15px; display: block;">
+        <h1>🚁 DJI Live Stream</h1>
+        <video id="video" controls autoplay muted playsinline></video>
+        <div id="play-overlay" class="play-overlay">Tap to play</div>
+        <div id="status" class="status">Waiting for stream...</div>
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            Connecting to stream...
+        </div>
+        <div class="info">
+            <p><strong>RTMP URL:</strong> rtmp://192.168.4.1:1935/live/stream</p>
+            <p><strong>Stream Key:</strong> stream</p>
+            <p><strong>Status:</strong> <span id="connection-status">Disconnected</span></p>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const statusDiv = document.getElementById('status');
+        const loadingDiv = document.getElementById('loading');
+        const connectionStatus = document.getElementById('connection-status');
+        const playOverlay = document.getElementById('play-overlay');
+        const videoSrc = '/hls/stream.m3u8';
+
+        let hls;
+        let retryCount = 0;
+        const maxRetries = 50;
+
+        function initPlayer() {
+            if (Hls.isSupported()) {
+                hls = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: true,
+                    liveSyncDurationCount: 1,
+                    liveMaxLatencyDurationCount: 3,
+                    maxBufferLength: 6,
+                    backBufferLength: 4,
+                    startLevel: -1,
+                    capLevelToPlayerSize: true,
+                    debug: false
+                });
+
+                hls.loadSource(videoSrc);
+                hls.attachMedia(video);
+
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    statusDiv.textContent = 'Stream connected! Playing...';
+                    connectionStatus.textContent = 'Connected';
+                    connectionStatus.style.color = '#2ecc71';
+                    loadingDiv.style.display = 'none';
+                    playOverlay.style.display = 'none';
+                    video.play().catch(err => {
+                        playOverlay.style.display = 'block';
+                        statusDiv.textContent = 'Stream ready - tap to play';
+                    });
+                });
+
+                hls.on(Hls.Events.ERROR, function(event, data) {
+                    if (data.fatal) {
+                        handleError();
+                    }
+                });
+
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = videoSrc;
+                video.addEventListener('loadstart', function() {
+                    statusDiv.textContent = 'Stream connected! Playing...';
+                    connectionStatus.textContent = 'Connected';
+                    connectionStatus.style.color = '#2ecc71';
+                    loadingDiv.style.display = 'none';
+                    playOverlay.style.display = 'none';
+                });
+                video.addEventListener('error', handleError);
+            }
+        }
+
+        function handleError() {
+            if (retryCount < maxRetries) {
+                retryCount++;
+                statusDiv.textContent = `Retrying connection... (${retryCount}/${maxRetries})`;
+                connectionStatus.textContent = 'Reconnecting';
+                connectionStatus.style.color = '#f39c12';
+                loadingDiv.style.display = 'block';
+
+                setTimeout(() => {
+                    if (hls) {
+                        hls.destroy();
+                    }
+                    initPlayer();
+                }, 2000);
+            } else {
+                statusDiv.textContent = 'Unable to connect to stream. Please check if DJI is streaming.';
+                connectionStatus.textContent = 'Failed';
+                connectionStatus.style.color = '#e74c3c';
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        loadingDiv.style.display = 'block';
+        connectionStatus.textContent = 'Connecting';
+        connectionStatus.style.color = '#f39c12';
+        initPlayer();
+
+        // Mobile autoplay and visibility handling
+        playOverlay.addEventListener('click', function() {
+            video.play();
+            playOverlay.style.display = 'none';
+        });
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                if (hls) {
+                    hls.stopLoad();
+                }
+            } else {
+                if (hls) {
+                    hls.startLoad();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

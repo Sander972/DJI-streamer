@@ -1,0 +1,31 @@
+# Worktrees
+.worktrees/
+
+# Environment files
+.env
+.env.*
+*.env
+
+# Secrets and credentials
+secrets/
+*.key
+*.pem
+*.p12
+
+# Backups
+*.backup
+*.bak
+
+# WiFi configuration (contains PSKs)
+wpa_supplicant.conf
+
+# OS and IDE files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
