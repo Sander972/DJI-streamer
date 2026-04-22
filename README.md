@@ -64,7 +64,7 @@ Turn a Raspberry Pi into a plug-and-play WiFi hub for your DJI drone's live feed
 ```bash
 # 1. Clone or download this repo
 cd /home/pi
-git clone https://github.com/yourusername/dji-streamer.git
+git clone https://github.com/Sander972/DJI-streamer
 cd dji-streamer
 
 # 2. Set your WiFi password (required!)
