@@ -21,16 +21,16 @@ Turn a Raspberry Pi into a plug-and-play WiFi hub for your DJI drone's live feed
        │ (port 1935)
        ▼
 ┌──────────────────────────────────┐
-│       Raspberry Pi                │
-│  ┌────────────────────────────┐   │
-│  │  nginx-rtmp module         │   │
-│  │  + hostapd (WiFi AP)       │   │
-│  │  + dnsmasq (DHCP/DNS)      │   │
-│  └────────┬───────────────────┘   │
-│           │ HLS segments           │
-│           ▼                        │
-│  /var/www/html/hls/stream.m3u8     │
-└───────────┬────────────────────────┘
+│       Raspberry Pi               │
+│  ┌────────────────────────────┐  │
+│  │  nginx-rtmp module         │  │
+│  │  + hostapd (WiFi AP)       │  │
+│  │  + dnsmasq (DHCP/DNS)      │  │
+│  └────────┬───────────────────┘  │
+│           │ HLS segments         │
+│           ▼                      │
+│  /var/www/html/hls/stream.m3u8   │
+└───────────┬──────────────────────┘
             │ HTTP (port 80)
             ▼
 ┌──────────────────────────────┐
@@ -47,7 +47,6 @@ Turn a Raspberry Pi into a plug-and-play WiFi hub for your DJI drone's live feed
 | Pi Zero W | 1–2 | 512 MB | Single-core | Works, ~100% CPU at 720p |
 | Pi 3B+ | 3–5 | 1 GB | Quad-core | Comfortable |
 | Pi 4 (2GB+) | 10+ | 2 GB+ | Quad-core | Smooth, hardware H.264 possible |
-| Pi 5 | 20+ | 4–8 GB | Quad-core | Excellent; future WebRTC support |
 
 **Wireless:** Any Pi with onboard WiFi (built-in on Pi 3/4/5; USB dongle on Pi Zero).
 
